@@ -1,6 +1,9 @@
-.PHONY: help sync format lint typecheck test check db-upgrade db-downgrade db-revision capture-fixture
+.PHONY: help sync format lint typecheck test check db-up db-down db-logs db-reset db-wait db-init db-upgrade db-downgrade db-revision capture-fixture ingest-fixture ingest-live
 
 LINT_PATHS=src tests scripts
+DB_SERVICE=db
+DB_USER=user
+DB_NAME=sec_db
 
 help:
 	@echo "Available targets:"
@@ -9,10 +12,18 @@ help:
 	@echo "  make lint       - Lint code with ruff ($(LINT_PATHS))"
 	@echo "  make typecheck  - Run mypy on src/"
 	@echo "  make test       - Run pytest"
+	@echo "  make db-up      - Start PostgreSQL container with Docker Compose"
+	@echo "  make db-down    - Stop Docker Compose services"
+	@echo "  make db-logs    - Tail PostgreSQL container logs"
+	@echo "  make db-reset   - Stop services and remove DB volume data (destructive)"
+	@echo "  make db-wait    - Wait until PostgreSQL is ready to accept connections"
+	@echo "  make db-init    - Start DB, wait for readiness, and apply migrations"
 	@echo "  make db-upgrade - Apply Alembic migrations to head"
 	@echo "  make db-downgrade - Revert one Alembic migration"
 	@echo "  make db-revision MSG='message' - Create an Alembic autogen revision"
 	@echo "  make capture-fixture - Capture latest AAPL filing and refresh offline fixture+manifest"
+	@echo "  make ingest-fixture - Run Phase 2 fixture-based ingest and query summary"
+	@echo "  make ingest-live - Run Phase 2 live SEC ingest and query summary"
 	@echo "  make check      - Run format, lint, typecheck, and test"
 
 sync:
@@ -32,6 +43,27 @@ test:
 
 check: format lint typecheck test
 
+db-up:
+	docker compose up -d $(DB_SERVICE)
+
+db-down:
+	docker compose down
+
+db-logs:
+	docker compose logs -f $(DB_SERVICE)
+
+db-reset:
+	docker compose down -v
+
+db-wait:
+	@echo "Waiting for PostgreSQL to become ready..."
+	@until docker compose exec -T $(DB_SERVICE) pg_isready -U $(DB_USER) -d $(DB_NAME) > /dev/null 2>&1; do \
+		sleep 1; \
+	done
+	@echo "PostgreSQL is ready."
+
+db-init: db-up db-wait db-upgrade
+
 db-upgrade:
 	uv run alembic upgrade head
 
@@ -44,3 +76,9 @@ db-revision:
 
 capture-fixture:
 	uv run python scripts/capture_live_filing_fixture.py --ticker AAPL
+
+ingest-fixture:
+	uv run python scripts/run_ingest.py --mode fixture
+
+ingest-live:
+	uv run python scripts/run_ingest.py --mode live --ticker AAPL

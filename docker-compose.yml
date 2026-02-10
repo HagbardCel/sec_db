@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:16
+    container_name: sec_scraper_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sec_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d sec_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  postgres_data:
