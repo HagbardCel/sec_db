@@ -8,3 +8,6 @@ def test_settings_loads_defaults() -> None:
 
     settings = get_settings()
     assert settings.sec_rate_limit_rps > 0
+    assert str(settings.sample_data_dir).endswith("data/samples/sec_filings")
+    assert settings.sec_rate_limiter_state_file.parent.name == ".rate_limiter"
+    assert settings.sec_rate_limiter_lock_file.parent.name == ".rate_limiter"

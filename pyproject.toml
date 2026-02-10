@@ -50,6 +50,9 @@ strict_equality = true
 [tool.pytest.ini_options]
 addopts = "-q --cov=src --cov-report=term-missing"
 testpaths = ["tests"]
+markers = [
+    "live_sec: marks tests that call live SEC endpoints and are disabled by default",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sec_scraper"]
