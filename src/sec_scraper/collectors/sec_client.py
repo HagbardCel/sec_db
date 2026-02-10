@@ -67,6 +67,11 @@ class SecClient:
         accession_number = self._get_accession_number(filing_obj)
         filing_date = self._require_date(getattr(filing_obj, "filing_date", None), "filing_date")
         report_period_end = self._coerce_date(getattr(filing_obj, "period_of_report", None))
+        accepted_at = (
+            self._coerce_datetime(getattr(filing_obj, "accepted_at", None))
+            or self._coerce_datetime(getattr(filing_obj, "accepted", None))
+            or self._coerce_datetime(getattr(filing_obj, "acceptance_datetime", None))
+        )
         filing_ref = FilingRef(
             ticker=ticker.upper(),
             cik=self._normalize_cik(
@@ -78,6 +83,7 @@ class SecClient:
             form_type=str(getattr(filing_obj, "form", "10-K")),
             filing_date=filing_date,
             report_period_end=report_period_end,
+            accepted_at=accepted_at,
         )
         self._filing_cache[accession_number] = filing_obj
         return filing_ref
@@ -127,6 +133,7 @@ class SecClient:
                 "report_period_end": (
                     filing.report_period_end.isoformat() if filing.report_period_end else None
                 ),
+                "accepted_at": filing.accepted_at.isoformat() if filing.accepted_at else None,
             },
             "facts": raw_facts,
         }
@@ -229,6 +236,21 @@ class SecClient:
     def _coerce_date_string(value: object) -> str | None:
         parsed = SecClient._coerce_date(value)
         return parsed.isoformat() if parsed else None
+
+    @staticmethod
+    def _coerce_datetime(value: object) -> datetime | None:
+        if isinstance(value, datetime):
+            return value
+        if value is None:
+            return None
+        text = str(value).strip()
+        if not text:
+            return None
+        normalized = text.replace("Z", "+00:00")
+        try:
+            return datetime.fromisoformat(normalized)
+        except ValueError:
+            return None
 
     @staticmethod
     def _to_string(value: object) -> str | None:
