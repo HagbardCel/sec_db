@@ -28,6 +28,7 @@ logs/
 
 # Local data volumes
 data/raw/
+data/samples/
 data/pgdata/
 data/*.db
 

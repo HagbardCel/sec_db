@@ -1,0 +1,12 @@
+{
+  "accession_number": "0000320193-25-000079",
+  "captured_at_utc": "2026-02-10T15:29:15.693102+00:00",
+  "facts_count": 622,
+  "report_period_end": "2025-09-27",
+  "required_metrics": [
+    "revenue",
+    "net_income"
+  ],
+  "sha256": "8ff600ed123799888690c427acf2eae20313fb8f28b364795ada1c7886aa4ac8",
+  "ticker": "AAPL"
+}
