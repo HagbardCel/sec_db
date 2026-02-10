@@ -178,10 +178,22 @@ Exit criteria:
 
 Goal: persist parsed facts in PostgreSQL with idempotent behavior.
 
+Status: Completed on February 10, 2026.
+Implementation checklist: [x] Completed transactional ingest, repository query layer, and ingestion E2E coverage.
+
+Delivered scope notes:
+1. Added transactional persistence path (`ingest_parsed_facts`) with deterministic
+   company/filing upsert and filing-fact replacement semantics.
+2. Added read/query repository with deterministic latest-wins restatement
+   resolution based on `accepted_at`, `filing_date`, then `accession_number`.
+3. Added user-facing ingestion CLI and E2E ingestion tests (fixture + optional
+   live SEC smoke), and standardized local PostgreSQL provisioning via
+   Docker Compose.
+
 Exit criteria:
-1. Upserts are deterministic and tested.
-2. Restated filings do not create ambiguous duplicates.
-3. Basic query layer returns clean metric history.
+1. [x] Upserts are deterministic and tested.
+2. [x] Restated filings do not create ambiguous duplicates.
+3. [x] Basic query layer returns clean metric history.
 
 ### Phase 3 (Week 2): Scale to Universe Subset
 

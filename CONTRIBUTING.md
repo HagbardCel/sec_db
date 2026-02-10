@@ -3,11 +3,16 @@
 ## Local Setup
 
 1. Install Python 3.12+ and `uv`.
-2. Create environment config:
+2. Ensure Docker Engine/Desktop is installed and running.
+3. Create environment config:
    ```bash
    cp .env.example .env
    ```
-3. Install dependencies:
+4. Start and initialize PostgreSQL in Docker Compose:
+   ```bash
+   make db-init
+   ```
+5. Install dependencies:
    ```bash
    make sync
    ```
@@ -27,7 +32,26 @@ make format
 make lint
 make typecheck
 make test
+make db-up
+make db-wait
 make db-upgrade
+make db-down
+```
+
+Phase 2 ingestion integration tests require PostgreSQL (no SQLite fallback):
+
+```bash
+make db-init
+uv run pytest tests/integration/test_filing_ingest_repository.py tests/integration/test_metric_query_repository.py -q
+```
+
+Container lifecycle helpers:
+
+```bash
+make db-up
+make db-logs
+make db-down
+make db-reset
 ```
 
 ## Schema Change Policy

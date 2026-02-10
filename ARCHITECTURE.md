@@ -11,6 +11,10 @@ The SEC Scraper is organized as a layered Python application:
 - `pipeline`: orchestration entrypoints and batch workflows.
 - `dashboard`: read-only query and visualization layer.
 
+Local development infrastructure uses Docker Compose to provision PostgreSQL
+(`docker-compose.yml`, service `db`) for migrations, ingestion workflows, and
+strict Phase 2 integration tests.
+
 Primary flow for feasibility phase:
 
 1. Fetch filing metadata/content from SEC.
@@ -38,7 +42,7 @@ Current implemented tracer path (single ticker, `AAPL`, latest `10-K`):
 The collector/parser boundary payload is a JSON-compatible dictionary:
 
 - `filing`: filing metadata (`ticker`, `cik`, `accession_number`, `form_type`,
-  `filing_date`, `report_period_end`).
+  `filing_date`, `report_period_end`, optional `accepted_at`).
 - `facts`: list of fact rows with at least:
   `concept`, `numeric_value`/`value`, `unit`, `period_start`, `period_end`,
   `context_id`, and `decimals`.
@@ -57,6 +61,22 @@ Regression testing uses a two-tier data approach:
    integration/regression tests.
 3. A committed fixture manifest (`*.manifest.json`) stores checksum and core
    filing metadata for regression governance and drift detection.
+
+## Phase 2 Data Foundation Flow
+
+Phase 2 introduces a dedicated persistence/query boundary while keeping the
+Phase 1 tracer flow isolated:
+
+1. `pipeline.ingest.ingest_parsed_facts` validates filing payload metadata and
+   parsed metric inputs.
+2. `storage.repositories.FilingIngestRepository` upserts `companies` and
+   `filings`, then deterministically replaces fact rows for the accession.
+3. `storage.repositories.MetricQueryRepository` provides "latest filing wins"
+   reads for analytical history and trend views.
+4. `storage.session` centralizes engine/session-factory setup from typed
+   settings.
+5. Parser output (`MetricFact`) carries DB-ready metadata (`decimals`,
+   `fiscal_year`, `fiscal_period`) so ingest maps parsed facts directly.
 
 ## Database Schema
 
@@ -116,9 +136,12 @@ Purpose: normalized numeric facts extracted from filing XBRL contexts.
 ### Restatements and "Latest Filing Wins"
 
 Restatements are preserved by design because amended filings have distinct
-`accession_number` values. Selection of the "latest" value is a query concern,
-usually by choosing the row tied to the filing with the most recent
-`filing_date` (or `accepted_at`) for each `(company, metric, period_end)` key.
+`accession_number` values. Selection of the "latest" value is a query concern
+and uses deterministic ordering for each `(company, metric, period_end)` key:
+
+1. `accepted_at` descending (nulls last)
+2. `filing_date` descending
+3. `accession_number` descending
 
 ### Migration Policy
 
