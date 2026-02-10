@@ -26,6 +26,8 @@ class _MetricCandidate:
     period_end: date
     context_id: str
     decimals: int | None
+    fiscal_year: int | None
+    fiscal_period: str | None
     row_index: int
 
 
@@ -67,6 +69,8 @@ def parse_canonical_metrics(payload: dict[str, object]) -> list[MetricFact]:
             period_end=period_end,
             context_id=_coerce_text(row.get("context_id")) or "",
             decimals=_coerce_int(row.get("decimals")),
+            fiscal_year=_coerce_int(row.get("fiscal_year")),
+            fiscal_period=_coerce_text(row.get("fiscal_period")),
             row_index=row_index,
         )
         key = (candidate.metric, candidate.period_end)
@@ -83,6 +87,9 @@ def parse_canonical_metrics(payload: dict[str, object]) -> list[MetricFact]:
             period_end=item.period_end,
             context_id=item.context_id,
             source_tag=item.source_tag,
+            decimals=item.decimals,
+            fiscal_year=item.fiscal_year,
+            fiscal_period=item.fiscal_period,
         )
         for item in selected.values()
     ]
