@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -21,6 +21,7 @@ class _FakeFiling:
         form: str,
         filing_date: str,
         period_of_report: str,
+        accepted_at: str | None = None,
         frame: pd.DataFrame | None = None,
     ) -> None:
         self.accession_no = accession_no
@@ -28,6 +29,7 @@ class _FakeFiling:
         self.form = form
         self.filing_date = filing_date
         self.period_of_report = period_of_report
+        self.accepted_at = accepted_at
         self._frame = frame if frame is not None else pd.DataFrame([])
 
     def xbrl(self) -> object:
@@ -160,6 +162,26 @@ def test_get_latest_10k_returns_filing_reference(tmp_path: Path) -> None:
     assert filing_ref.accession_number == "0000320193-24-000123"
     assert filing_ref.filing_date == date(2024, 11, 1)
     assert filing_ref.report_period_end == date(2024, 9, 28)
+
+
+def test_get_latest_10k_parses_accepted_at_when_present(tmp_path: Path) -> None:
+    """Client should parse optional SEC acceptance timestamp."""
+
+    fake_filing = _FakeFiling(
+        accession_no="0000320193-24-000123",
+        cik=320193,
+        form="10-K",
+        filing_date="2024-11-01",
+        period_of_report="2024-09-28",
+        accepted_at="2024-11-01T13:45:10Z",
+    )
+    fake_edgar = _FakeEdgar(fake_filing)
+    settings = _build_settings(tmp_path=tmp_path, identity="Unit Test unit@test.local")
+
+    client = SecClient(settings=settings, edgar_module=fake_edgar)
+    filing_ref = client.get_latest_10k("AAPL")
+
+    assert filing_ref.accepted_at == datetime(2024, 11, 1, 13, 45, 10, tzinfo=UTC)
 
 
 def test_get_latest_10k_retries_transient_get_filings_error(tmp_path: Path) -> None:
@@ -305,6 +327,8 @@ def test_download_filing_xbrl_normalizes_payload(tmp_path: Path) -> None:
     payload = client.download_filing_xbrl(filing_ref)
 
     assert payload["filing"] is not None
+    assert isinstance(payload["filing"], dict)
+    assert payload["filing"]["accepted_at"] is None
     facts = payload["facts"]
     assert isinstance(facts, list)
     assert len(facts) == 2

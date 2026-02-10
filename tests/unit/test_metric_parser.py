@@ -35,6 +35,8 @@ def test_parse_canonical_metrics_prefers_preferred_tag_and_decimals() -> None:
                 "period_start": "2024-01-01",
                 "context_id": "ctx_pref",
                 "decimals": -6,
+                "fiscal_year": 2024,
+                "fiscal_period": "FY",
             },
         ]
     }
@@ -46,6 +48,9 @@ def test_parse_canonical_metrics_prefers_preferred_tag_and_decimals() -> None:
     assert parsed[0].source_tag == "Revenues"
     assert parsed[0].value == Decimal("1000")
     assert parsed[0].period_end == date(2024, 12, 31)
+    assert parsed[0].decimals == -6
+    assert parsed[0].fiscal_year == 2024
+    assert parsed[0].fiscal_period == "FY"
 
 
 def test_parse_canonical_metrics_ignores_non_usd_and_invalid_values() -> None:
@@ -107,6 +112,9 @@ def test_validate_metrics_against_payload_raises_for_mismatch() -> None:
         period_end=parsed[0].period_end,
         context_id=parsed[0].context_id,
         source_tag=parsed[0].source_tag,
+        decimals=parsed[0].decimals,
+        fiscal_year=parsed[0].fiscal_year,
+        fiscal_period=parsed[0].fiscal_period,
     )
 
     with pytest.raises(ValueError, match="Parsed metric does not match source facts"):
