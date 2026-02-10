@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sec-platform"
+version = "0.1.0"
+description = "High-performance SEC EDGAR scraper and dashboard"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "edgartools>=3.0.0",
+    "lxml>=5.1.0",
+    "pandas>=2.2.0",
+    "plotly>=5.18.0",
+    "psycopg2-binary>=2.9.0",
+    "pydantic-settings>=2.5.0",
+    "python-dotenv>=1.0.0",
+    "sqlalchemy>=2.0.0",
+    "streamlit>=1.30.0",
+    "tenacity>=8.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.11.0",
+    "pre-commit>=3.8.0",
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.6.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+strict_equality = true
+
+[tool.pytest.ini_options]
+addopts = "-q --cov=src --cov-report=term-missing"
+testpaths = ["tests"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sec_scraper"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/sec_scraper",
+    "scripts",
+    "tests",
+    "README.md",
+    "AGENTS.md",
+    "pyproject.toml",
+]
