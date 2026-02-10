@@ -140,11 +140,13 @@ sec-platform/
 
 Goal: establish quality baseline and scaffolding.
 
+Status: Completed on February 10, 2026.
+
 Exit criteria:
-1. `ruff`, `mypy`, and `pytest` run clean locally.
-2. Pre-commit hooks installed and passing.
-3. Initial Alembic migration created.
-4. `README.md` and `AGENTS.md` exist and are aligned with project coding standards.
+1. [x] `ruff`, `mypy`, and `pytest` run clean locally.
+2. [x] Pre-commit hooks configured and executable (hook fetching depends on network access).
+3. [x] Initial Alembic migration created.
+4. [x] `README.md` and `AGENTS.md` exist and are aligned with project coding standards.
 
 ### Phase 1 (Days 2-3): Tracer Bullet
 

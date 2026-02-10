@@ -9,6 +9,7 @@ description = "High-performance SEC EDGAR scraper and dashboard"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.13.0",
     "edgartools>=3.0.0",
     "lxml>=5.1.0",
     "pandas>=2.2.0",
@@ -33,6 +34,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-exclude = ["plans"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM"]
@@ -55,9 +57,13 @@ packages = ["src/sec_scraper"]
 [tool.hatch.build.targets.sdist]
 include = [
     "src/sec_scraper",
+    "alembic",
+    "alembic.ini",
     "scripts",
     "tests",
     "README.md",
     "AGENTS.md",
+    "ARCHITECTURE.md",
+    "CONTRIBUTING.md",
     "pyproject.toml",
 ]

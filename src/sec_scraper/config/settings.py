@@ -15,9 +15,7 @@ class Settings(BaseSettings):
         description="SEC-compliant user identity string: 'Name email@example.com'",
     )
     sec_rate_limit_rps: float = Field(default=5.0, gt=0)
-    database_url: str = Field(
-        default="postgresql+psycopg2://user:password@localhost:5432/sec_db"
-    )
+    database_url: str = Field(default="postgresql+psycopg2://user:password@localhost:5432/sec_db")
     log_level: str = Field(default="INFO")
     raw_data_dir: Path = Field(default=Path("data/raw"))
 

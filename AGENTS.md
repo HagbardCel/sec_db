@@ -29,6 +29,7 @@ Do not mix responsibilities across layers.
 6. No hardcoded credentials or secrets.
 7. Update docs when behavior or architecture changes.
 8. Where sensible, follow a test-driven development approach.
+9. Any schema/model change must include migration + architecture doc updates.
 
 ## Quality Gates
 
@@ -44,6 +45,15 @@ make check
 - Add/adjust unit tests for changed logic.
 - Add integration tests for DB behavior and idempotency-sensitive flows.
 - Every bug fix must include at least one regression test.
+
+## Database Changes
+
+For any schema-related modification:
+
+1. Update SQLAlchemy models in `src/sec_scraper/storage/`.
+2. Add/update Alembic migration in `alembic/versions/`.
+3. Update `ARCHITECTURE.md` schema section.
+4. Ensure relevant tests cover constraints and relationships.
 
 ## Change Workflow
 

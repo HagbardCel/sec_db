@@ -11,6 +11,8 @@ venv/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+.pre-commit-cache/
+.uv-cache/
 .coverage
 .coverage.*
 htmlcov/
@@ -27,6 +29,7 @@ logs/
 # Local data volumes
 data/raw/
 data/pgdata/
+data/*.db
 
 # Streamlit local secrets
 .streamlit/secrets.toml

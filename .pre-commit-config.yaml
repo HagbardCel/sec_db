@@ -3,18 +3,29 @@ repos:
     rev: v0.6.9
     hooks:
       - id: ruff-format
+        files: ^(src|tests|scripts)/.*\.py$
       - id: ruff
         args: ["--fix"]
+        files: ^(src|tests|scripts)/.*\.py$
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
       - id: end-of-file-fixer
+        exclude: ^plans/
       - id: trailing-whitespace
+        exclude: ^plans/
 
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v1.11.2
     hooks:
       - id: mypy
-        additional_dependencies: ["pydantic>=2.0", "pydantic-settings>=2.0"]
+        additional_dependencies:
+          [
+            "pydantic>=2.0",
+            "pydantic-settings>=2.0",
+            "sqlalchemy>=2.0",
+          ]
         args: ["src"]
+        pass_filenames: false
+        files: ^src/.*\.py$

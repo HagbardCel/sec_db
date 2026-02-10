@@ -55,6 +55,7 @@ make format
 make lint
 make typecheck
 make test
+make db-upgrade
 ```
 
 ## Development Rules (Summary)
@@ -74,3 +75,8 @@ Set `SEC_SCRAPER_SEC_IDENTITY` in `.env` with a valid contact identity, e.g.
 
 - `plans/SEC Scraper Plan.md`
 - `plans/Implementation Schedule.md`
+
+## Project Docs
+
+- `ARCHITECTURE.md`
+- `CONTRIBUTING.md`
