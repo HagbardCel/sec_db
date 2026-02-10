@@ -58,6 +58,49 @@ make test
 make db-upgrade
 ```
 
+## Phase 1 Tracer Bullet
+
+Phase 1 implements a single-ticker tracer for `AAPL`:
+
+1. Fetch latest `10-K` filing metadata from SEC with identity, host-global throttling, and bounded retry.
+2. Download filing XBRL facts.
+3. Persist raw payload to `data/raw/{cik}/{accession_number}/facts.json`.
+4. Parse canonical `revenue` and `net_income` facts.
+5. Validate parsed metrics against source facts from the same payload.
+
+Run it with:
+
+```bash
+uv run python scripts/run_pipeline.py
+```
+
+Default automated coverage uses deterministic fixtures. Optional live testing
+runs the full tracer path and is enabled explicitly:
+
+```bash
+SEC_SCRAPER_RUN_LIVE_SEC=1 uv run pytest -m live_sec
+```
+
+## Offline Snapshot Workflow
+
+Use this flow to capture a live filing once and build offline regression data:
+
+1. Capture latest filing into ignored local sample storage:
+   ```bash
+   make capture-fixture
+   ```
+2. Re-run offline regression tests against the committed snapshot fixture:
+   ```bash
+   uv run pytest tests/integration/test_offline_live_snapshot_regression.py -q
+   ```
+
+Data strategy:
+- Full live capture is stored locally under `data/samples/sec_filings/` (ignored by git).
+- Deterministic regression fixture is committed at
+  `tests/fixtures/aapl_latest_10k_live_snapshot.json`.
+- Fixture integrity/governance manifest is committed at
+  `tests/fixtures/aapl_latest_10k_live_snapshot.manifest.json`.
+
 ## Development Rules (Summary)
 
 - No hardcoded secrets or SEC identity strings.

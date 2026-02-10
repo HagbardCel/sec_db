@@ -23,11 +23,14 @@ Exit criteria:
 
 Goal: prove end-to-end feasibility for one ticker.
 
+Status: Completed on February 10, 2026.
+
 Tasks:
 1. Pull latest AAPL filing(s) via SEC-compliant identity and throttled client.
 2. Parse at least two canonical metrics (for example revenue and net income).
 3. Validate parsed output against filing values for one known period.
 4. Add one end-to-end test for fetch -> parse -> validate.
+5. Add offline snapshot regression workflow (ignored live capture + committed deterministic fixture).
 
 Exit criteria:
 1. Parsed values match source filing for selected period.
@@ -55,10 +58,9 @@ Goal: scale ingestion from one ticker to a representative subset.
 
 Tasks:
 1. Implement constituent provider abstraction with primary and fallback sources.
-2. Add retry and global throttling policy in downloader client.
-3. Execute batch ingest for subset (for example, 50-100 tickers).
-4. Track parse mapping coverage for key metrics.
-5. Add failure isolation so one ticker failure does not abort whole batch.
+2. Execute batch ingest for subset (for example, 50-100 tickers) using existing downloader controls.
+3. Track parse mapping coverage for key metrics.
+4. Add failure isolation so one ticker failure does not abort whole batch.
 
 Exit criteria:
 1. Subset batch completes with acceptable failure rate.

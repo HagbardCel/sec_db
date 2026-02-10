@@ -19,6 +19,45 @@ Primary flow for feasibility phase:
 4. Persist normalized facts with idempotent constraints.
 5. Query curated facts in Streamlit.
 
+## Phase 1 Tracer Bullet Flow
+
+Current implemented tracer path (single ticker, `AAPL`, latest `10-K`):
+
+1. `pipeline.tracer.run_aapl_tracer` orchestrates collector, raw store, parser, and validator.
+2. `collectors.sec_client.SecClient` sets SEC identity and retrieves filing facts via `edgar`,
+   enforcing host-global throttle cadence and bounded retry for SEC-bound operations.
+3. `collectors.raw_store.RawArtifactStore` writes raw payload to:
+   `data/raw/{cik}/{accession_number}/facts.json`.
+4. `parsers.metric_parser.parse_canonical_metrics` extracts canonical metrics:
+   `revenue` and `net_income`.
+5. `parsers.metric_parser.validate_metrics_against_payload` verifies parsed values
+   are present in the originating raw facts payload.
+
+### Raw Payload Contract (Phase 1)
+
+The collector/parser boundary payload is a JSON-compatible dictionary:
+
+- `filing`: filing metadata (`ticker`, `cik`, `accession_number`, `form_type`,
+  `filing_date`, `report_period_end`).
+- `facts`: list of fact rows with at least:
+  `concept`, `numeric_value`/`value`, `unit`, `period_start`, `period_end`,
+  `context_id`, and `decimals`.
+
+CIK is treated as required filing identity in this flow. Missing/invalid CIK
+is a hard error to preserve deterministic raw artifact path contracts.
+
+### Offline Snapshot Strategy
+
+Regression testing uses a two-tier data approach:
+
+1. Live captures are written to `data/samples/sec_filings/` for local inspection
+   and reproducibility. This path is git-ignored.
+2. A deterministic snapshot fixture is exported to
+   `tests/fixtures/aapl_latest_10k_live_snapshot.json` and used by offline
+   integration/regression tests.
+3. A committed fixture manifest (`*.manifest.json`) stores checksum and core
+   filing metadata for regression governance and drift detection.
+
 ## Database Schema
 
 ### Relationship Overview
