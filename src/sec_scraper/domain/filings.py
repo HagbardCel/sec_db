@@ -57,6 +57,15 @@ class MetricHistoryRow:
 
 
 @dataclass(frozen=True, slots=True)
+class CompanyMetricOption:
+    """Company selector option with available metric data."""
+
+    cik: str
+    ticker: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
 class IngestResult:
     """Summary of one filing ingest transaction."""
 

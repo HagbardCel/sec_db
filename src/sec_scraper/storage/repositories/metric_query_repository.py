@@ -7,9 +7,9 @@ from typing import cast
 from sqlalchemy import Select, case, func, select
 from sqlalchemy.orm import Session
 
-from sec_scraper.domain.filings import MetricHistoryRow
-from sec_scraper.domain.metrics import MetricName
-from sec_scraper.storage.models import Filing, FinancialFact
+from sec_scraper.domain.filings import CompanyMetricOption, MetricHistoryRow
+from sec_scraper.domain.metrics import TARGET_METRICS, MetricName
+from sec_scraper.storage.models import Company, Filing, FinancialFact
 
 
 class MetricQueryRepository:
@@ -22,6 +22,42 @@ class MetricQueryRepository:
         """Return latest filing value per period for one metric."""
 
         return self.get_latest_metrics_for_periods(company_cik=company_cik, metric=metric)
+
+    def list_companies_with_metric_data(self) -> list[CompanyMetricOption]:
+        """Return companies that currently have at least one stored metric row."""
+
+        stmt = (
+            select(
+                Company.cik.label("cik"),
+                Company.ticker.label("ticker"),
+                Company.name.label("name"),
+            )
+            .join(FinancialFact, FinancialFact.company_cik == Company.cik)
+            .group_by(Company.cik, Company.ticker, Company.name)
+            .order_by(Company.ticker.asc(), Company.cik.asc())
+        )
+        rows = self._session.execute(stmt).all()
+        return [
+            CompanyMetricOption(
+                cik=str(row.cik),
+                ticker=str(row.ticker),
+                name=str(row.name),
+            )
+            for row in rows
+        ]
+
+    def list_available_metrics_for_company(self, company_cik: str) -> list[MetricName]:
+        """Return canonical metrics available for one company, sorted alphabetically."""
+
+        stmt = (
+            select(FinancialFact.metric)
+            .where(FinancialFact.company_cik == company_cik)
+            .where(FinancialFact.metric.in_(TARGET_METRICS))
+            .distinct()
+            .order_by(FinancialFact.metric.asc())
+        )
+        rows = self._session.execute(stmt).scalars().all()
+        return [cast(MetricName, row) for row in rows]
 
     def get_latest_metrics_for_periods(
         self,

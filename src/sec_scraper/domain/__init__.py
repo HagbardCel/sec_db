@@ -12,7 +12,13 @@ from sec_scraper.domain.batch import (
     validate_batch_report,
 )
 from sec_scraper.domain.constituents import Constituent, ConstituentProvider
-from sec_scraper.domain.filings import FilingRef, IngestResult, MetricFact, MetricHistoryRow
+from sec_scraper.domain.filings import (
+    CompanyMetricOption,
+    FilingRef,
+    IngestResult,
+    MetricFact,
+    MetricHistoryRow,
+)
 from sec_scraper.domain.metrics import (
     CANONICAL_METRIC_ALIASES,
     PREFERRED_METRIC_TAG,
@@ -26,6 +32,7 @@ __all__ = [
     "BatchFailureCode",
     "BatchResultStatus",
     "CANONICAL_METRIC_ALIASES",
+    "CompanyMetricOption",
     "Constituent",
     "ConstituentProvider",
     "FilingRef",
