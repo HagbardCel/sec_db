@@ -103,6 +103,19 @@ Phase 3 adds a sequential batch orchestration path for a ticker universe subset:
    - full JSONL event telemetry for all batch stages
    - summary log for high-level operator status.
 
+## Phase 4 Dashboard Exploration Flow
+
+Phase 4 adds a read-only Streamlit presentation layer over curated metrics:
+
+1. `dashboard.app.render_dashboard` loads selector data through
+   `storage.repositories.MetricQueryRepository`.
+2. Company selector options are sourced from stored fact-backed companies only.
+3. Metric selector options are sourced per selected company and constrained to
+   canonical metric names.
+4. Trend and table views use the existing latest-wins metric history query.
+5. All dashboard DB reads continue to use SQLAlchemy parameterized statements
+   through repository methods (no inline SQL in UI callbacks).
+
 ## Database Schema
 
 ### Relationship Overview

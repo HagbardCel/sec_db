@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, close_all_sessions, sessionmaker
 
 from sec_scraper.config.settings import get_settings
 from sec_scraper.storage import Base, create_session_factory
@@ -41,7 +41,7 @@ def integration_session_factory() -> sessionmaker[Session]:
     try:
         yield session_factory
     finally:
-        session_factory.close_all()
+        close_all_sessions()
         with base_engine.begin() as connection:
             connection.execute(text(f"DROP SCHEMA IF EXISTS {quoted_schema_name} CASCADE"))
         base_engine.dispose()

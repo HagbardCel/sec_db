@@ -240,6 +240,26 @@ Note: for representative acceptance runs, prefer `--provider sec`. The
 `fallback` provider is primary-first and will return curated rows when the
 curated universe is non-empty.
 
+## Phase 4 Dashboard for Exploration
+
+Phase 4 adds a lightweight Streamlit UI over the read-side query repository:
+
+1. Ticker selector populated from DB-backed companies with available facts.
+2. Metric selector populated for the selected company.
+3. Trend chart and resolved latest-wins history table.
+
+Run the dashboard:
+
+```bash
+make dashboard
+```
+
+Or directly:
+
+```bash
+uv run streamlit run src/sec_scraper/dashboard/app.py
+```
+
 Data strategy:
 - Full live capture is stored locally under `data/samples/sec_filings/` (ignored by git).
 - Deterministic regression fixture is committed at
