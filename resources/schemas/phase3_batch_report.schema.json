@@ -1,0 +1,288 @@
+{
+  "$defs": {
+    "MetricCoverageStat": {
+      "additionalProperties": false,
+      "description": "Coverage summary for one canonical metric across processed filings.",
+      "properties": {
+        "metric": {
+          "enum": [
+            "revenue",
+            "net_income"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "filings_attempted": {
+          "minimum": 0,
+          "title": "Filings Attempted",
+          "type": "integer"
+        },
+        "filings_with_metric": {
+          "minimum": 0,
+          "title": "Filings With Metric",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "metric",
+        "filings_attempted",
+        "filings_with_metric"
+      ],
+      "title": "MetricCoverageStat",
+      "type": "object"
+    },
+    "TickerBatchResult": {
+      "additionalProperties": false,
+      "description": "Outcome summary for one ticker attempted in a batch run.",
+      "properties": {
+        "ticker": {
+          "title": "Ticker",
+          "type": "string"
+        },
+        "requested_cik": {
+          "title": "Requested Cik",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "success",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "company_cik": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Company Cik"
+        },
+        "accession_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accession Number"
+        },
+        "parsed_metric_count": {
+          "minimum": 0,
+          "title": "Parsed Metric Count",
+          "type": "integer"
+        },
+        "fact_count": {
+          "minimum": 0,
+          "title": "Fact Count",
+          "type": "integer"
+        },
+        "source_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Path"
+        },
+        "duration_seconds": {
+          "minimum": 0.0,
+          "title": "Duration Seconds",
+          "type": "number"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "enum": [
+                "constituent_source_error",
+                "filing_lookup_error",
+                "download_error",
+                "parse_error",
+                "validation_error",
+                "ingest_error",
+                "unexpected_error"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Code"
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Message"
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "duplicate_ticker",
+                "invalid_ticker_format",
+                "invalid_cik_format",
+                "requested_ticker_not_found"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skip Reason"
+        },
+        "skip_detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skip Detail"
+        }
+      },
+      "required": [
+        "ticker",
+        "requested_cik",
+        "status",
+        "parsed_metric_count",
+        "fact_count",
+        "duration_seconds"
+      ],
+      "title": "TickerBatchResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Aggregate outcome for one full batch ingestion run.",
+  "properties": {
+    "schema_version": {
+      "const": "1.1",
+      "default": "1.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "run_id": {
+      "default": "manual",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "provider_mode": {
+      "default": "unknown",
+      "title": "Provider Mode",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "completed_at": {
+      "format": "date-time",
+      "title": "Completed At",
+      "type": "string"
+    },
+    "ticker_count": {
+      "minimum": 0,
+      "title": "Ticker Count",
+      "type": "integer"
+    },
+    "selected_count": {
+      "minimum": 0,
+      "title": "Selected Count",
+      "type": "integer"
+    },
+    "attempted_count": {
+      "minimum": 0,
+      "title": "Attempted Count",
+      "type": "integer"
+    },
+    "skipped_count": {
+      "minimum": 0,
+      "title": "Skipped Count",
+      "type": "integer"
+    },
+    "success_count": {
+      "minimum": 0,
+      "title": "Success Count",
+      "type": "integer"
+    },
+    "failure_count": {
+      "minimum": 0,
+      "title": "Failure Count",
+      "type": "integer"
+    },
+    "failure_rate": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Failure Rate",
+      "type": "number"
+    },
+    "coverage_basis": {
+      "default": "parsed_payloads",
+      "title": "Coverage Basis",
+      "type": "string"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/TickerBatchResult"
+      },
+      "title": "Results",
+      "type": "array"
+    },
+    "metric_coverage": {
+      "additionalProperties": {
+        "$ref": "#/$defs/MetricCoverageStat"
+      },
+      "propertyNames": {
+        "enum": [
+          "revenue",
+          "net_income"
+        ]
+      },
+      "title": "Metric Coverage",
+      "type": "object"
+    }
+  },
+  "required": [
+    "started_at",
+    "completed_at",
+    "ticker_count",
+    "selected_count",
+    "attempted_count",
+    "skipped_count",
+    "success_count",
+    "failure_count",
+    "failure_rate",
+    "results",
+    "metric_coverage"
+  ],
+  "title": "BatchRunSummary",
+  "type": "object"
+}
