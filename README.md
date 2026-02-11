@@ -64,6 +64,7 @@ make db-up
 make db-wait
 make db-upgrade
 make ingest-fixture
+make ingest-batch
 make db-down
 ```
 
@@ -94,7 +95,7 @@ make db-reset
 
 Phase 1 implements a single-ticker tracer for `AAPL`:
 
-1. Fetch latest `10-K` filing metadata from SEC with identity, host-global throttling, and bounded retry.
+1. Fetch latest annual filing metadata (prefer `10-K`, fallback `20-F`/`40-F`) from SEC with identity, host-global throttling, and bounded retry.
 2. Download filing XBRL facts.
 3. Persist raw payload to `data/raw/{cik}/{accession_number}/facts.json`.
 4. Parse canonical `revenue` and `net_income` facts.
@@ -166,6 +167,78 @@ Ingestion end-to-end tests:
 uv run pytest tests/e2e/test_phase2_ingest_fixture_e2e.py -q
 SEC_SCRAPER_RUN_LIVE_SEC=1 uv run pytest tests/e2e/test_phase2_ingest_live_sec_smoke.py -q
 ```
+
+## Phase 3 Engine and Scale
+
+Phase 3 extends ingestion to a sequential ticker batch flow:
+
+1. Constituent provider abstraction with curated subset and SEC fallback.
+2. Per-ticker failure isolation with deterministic rerun behavior.
+3. Parse coverage reporting for canonical target metrics.
+
+Run the default batch workflow:
+
+```bash
+make ingest-batch
+```
+
+Run explicit variants:
+
+```bash
+uv run python scripts/run_batch_ingest.py --provider sec --limit 50
+uv run python scripts/run_batch_ingest.py --provider curated --ticker AAPL --ticker MSFT
+uv run python scripts/run_batch_ingest.py --provider sec --limit 50 --acceptance-check
+uv run python scripts/run_batch_ingest.py --provider sec --limit 50 --acceptance-check --min-revenue-hit-rate 0.8 --min-net-income-hit-rate 0.75 --skip-policy strict
+```
+
+Batch reports are written to `SEC_SCRAPER_BATCH_REPORT_DIR` (default
+`data/reports/`) and include per-metric coverage hit rates, explicit per-ticker
+`status` (`success`/`failed`/`skipped`), and clear skip reasons. The CLI also
+writes a schema artifact (`phase3_batch_report.schema.json`) that defines and
+locks the report contract. Batch runs also emit run-scoped logs under
+`SEC_SCRAPER_LOG_DIR` (default `data/logs/`):
+
+- `batch_<run_id>.jsonl`: full structured stage/event telemetry.
+- `batch_<run_id>.summary.log`: concise operator summary.
+
+Logging includes parse-stage details (`raw_fact_count`, candidate alias counts,
+selected canonical rows, validation outcomes, ingestion counts/durations), plus
+clear `ticker_skipped` and run-level `batch_skipped_summary` events.
+
+Skip policy:
+- `--skip-policy strict` (default): only deterministic preflight skips are
+  allowed (`duplicate_ticker`, invalid ticker/CIK format, and requested ticker
+  not found in the selected provider universe).
+- All non-clear cases are attempted and reported as `failed` if processing
+  cannot complete.
+
+Phase 3 deterministic tests:
+
+```bash
+uv run pytest tests/unit/test_batch_acceptance.py tests/unit/test_batch_ingest.py tests/unit/test_batch_logging.py tests/unit/test_batch_report_schema.py tests/integration/test_phase3_batch_idempotency.py tests/e2e/test_phase3_batch_fixture_e2e.py -q
+```
+
+Optional live SEC smoke coverage for Phase 3 (env-gated):
+
+```bash
+SEC_SCRAPER_RUN_LIVE_SEC=1 uv run pytest tests/e2e/test_phase3_batch_live_sec_smoke.py -q
+```
+
+Live acceptance evidence run (representative subset, 50-100 tickers):
+
+```bash
+SEC_SCRAPER_RUN_LIVE_SEC=1 make phase3-acceptance-live
+```
+
+The live acceptance wrapper defaults to:
+- `--provider sec`
+- `--skip-policy strict`
+- `--min-revenue-hit-rate 0.8`
+- `--min-net-income-hit-rate 0.75`
+
+Note: for representative acceptance runs, prefer `--provider sec`. The
+`fallback` provider is primary-first and will return curated rows when the
+curated universe is non-empty.
 
 Data strategy:
 - Full live capture is stored locally under `data/samples/sec_filings/` (ignored by git).

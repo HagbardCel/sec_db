@@ -199,10 +199,25 @@ Exit criteria:
 
 Goal: move from one ticker to a broader ticker set with robust batch execution controls.
 
+Status: Completed on February 10, 2026.
+Implementation checklist: [x] Completed provider abstraction, failure-isolated batch ingest,
+coverage reporting, run-scoped logging, and acceptance evidence workflow.
+
+Delivered scope notes:
+1. Added primary + fallback constituent providers with normalization and SEC-bound
+   retry/throttle behavior.
+2. Added sequential batch ingestion orchestration with typed failure categories,
+   per-ticker isolation, strict preflight skip categories (`skipped` status with
+   explicit reason), idempotent rerun coverage, and parser-stage telemetry.
+3. Added run-scoped file logging artifacts (`batch_<run_id>.jsonl`,
+   `batch_<run_id>.summary.log`) for operational debugging and audit trails.
+4. Added versioned batch report contract model/schema and live acceptance
+   evidence command for representative subset runs (50-100 tickers).
+
 Exit criteria:
-1. Batch job completes against a representative subset (for example, 50-100 tickers).
-2. Failures are isolated and reruns are idempotent.
-3. Parse coverage report shows mapping hit-rate for target metrics.
+1. [x] Batch job completes against a representative subset (for example, 50-100 tickers).
+2. [x] Failures are isolated and reruns are idempotent.
+3. [x] Parse coverage report shows mapping hit-rate for target metrics.
 
 ### Phase 4 (Week 3): Dashboard for Exploration
 
