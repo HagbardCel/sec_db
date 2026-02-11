@@ -35,6 +35,9 @@ make test
 make db-up
 make db-wait
 make db-upgrade
+make ingest-batch
+make ingest-batch-live-smoke
+make phase3-acceptance-live
 make db-down
 ```
 

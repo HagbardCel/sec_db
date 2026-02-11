@@ -56,16 +56,19 @@ Exit criteria:
 
 Goal: scale ingestion from one ticker to a representative subset.
 
+Status: Completed on February 10, 2026.
+
 Tasks:
-1. Implement constituent provider abstraction with primary and fallback sources.
-2. Execute batch ingest for subset (for example, 50-100 tickers) using existing downloader controls.
-3. Track parse mapping coverage for key metrics.
-4. Add failure isolation so one ticker failure does not abort whole batch.
+1. [x] Implement constituent provider abstraction with primary and fallback sources.
+2. [x] Execute batch ingest for subset (for example, 50-100 tickers) using existing downloader controls.
+3. [x] Track parse mapping coverage for key metrics.
+4. [x] Add failure isolation so one ticker failure does not abort whole batch.
+5. [x] Add run-scoped file logging and acceptance evidence workflow for live subset validation.
 
 Exit criteria:
-1. Subset batch completes with acceptable failure rate.
-2. Rerun is idempotent.
-3. Mapping coverage report is generated for target metrics.
+1. [x] Subset batch completes with acceptable failure rate.
+2. [x] Rerun is idempotent.
+3. [x] Mapping coverage report is generated for target metrics.
 
 ## Phase 4: Dashboard for Exploration (Week 3)
 

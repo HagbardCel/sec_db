@@ -78,6 +78,31 @@ Phase 1 tracer flow isolated:
 5. Parser output (`MetricFact`) carries DB-ready metadata (`decimals`,
    `fiscal_year`, `fiscal_period`) so ingest maps parsed facts directly.
 
+## Phase 3 Engine and Scale Flow
+
+Phase 3 adds a sequential batch orchestration path for a ticker universe subset:
+
+1. `collectors.constituents.CuratedSubsetProvider` loads local normalized
+   constituents from `resources/universe/sp500_subset.csv`.
+2. `collectors.constituents.SecCompanyTickersProvider` provides a SEC
+   `company_tickers.json` source for fallback retrieval.
+3. `collectors.constituents.FallbackConstituentProvider` executes primary-first
+   lookup and falls back on source failure/empties.
+4. `pipeline.batch_ingest.run_batch_ingest` iterates selected tickers
+   sequentially and isolates per-ticker failures.
+5. Each successful ticker uses the existing Phase 2 path:
+   fetch -> raw artifact save -> parse -> validate -> transactional ingest.
+6. Batch summary output includes:
+   - per-ticker status details
+   - success/failure rate
+   - per-metric filing coverage (`revenue`, `net_income`) hit rates.
+7. `domain.batch.BatchRunSummary` is the single source of truth for report
+   serialization + schema generation (versioned contract).
+8. `config.logging.configure_batch_run_file_logging` emits run-scoped file
+   logs:
+   - full JSONL event telemetry for all batch stages
+   - summary log for high-level operator status.
+
 ## Database Schema
 
 ### Relationship Overview
