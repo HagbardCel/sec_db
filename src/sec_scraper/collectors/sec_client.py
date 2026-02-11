@@ -7,6 +7,7 @@ import logging
 from collections.abc import Callable
 from datetime import date, datetime
 from decimal import Decimal
+from functools import partial
 from typing import Any, Protocol, TypeVar
 
 from sec_scraper.collectors.rate_limiter import HostGlobalRateLimiter
@@ -27,6 +28,8 @@ class _RateLimiterLike(Protocol):
 
 class SecClient:
     """Retrieve SEC filings and extract a raw facts payload for parsing."""
+
+    _legacy_10k_warning_emitted = False
 
     def __init__(
         self,
@@ -55,38 +58,86 @@ class SecClient:
         self._retry_max_delay_s = retry_max_delay_s
         self._filing_cache: dict[str, Any] = {}
 
-    def get_latest_10k(self, ticker: str) -> FilingRef:
-        """Fetch the latest 10-K filing reference for a ticker."""
+    def get_latest_annual_filing(self, ticker: str) -> FilingRef:
+        """Fetch latest annual filing reference for a ticker.
+
+        The lookup prefers 10-K filings and falls back to 20-F/40-F when needed.
+        """
 
         company = self._edgar.Company(ticker)
-        filings = self._call_sec(
-            "get_latest_10k:get_filings",
-            lambda: company.get_filings(form=["10-K"], amendments=False),
+        ticker_upper = ticker.upper()
+        last_error: RuntimeError | None = None
+        for forms in (["10-K"], ["20-F"], ["40-F"]):
+            filings = self._call_sec(
+                "get_latest_10k:get_filings",
+                partial(company.get_filings, form=forms, amendments=False),
+            )
+            filing_obj = self._call_sec("get_latest_10k:latest", partial(filings.latest, 1))
+            accession_number = self._optional_accession_number(filing_obj)
+            if accession_number is None:
+                logger.info(
+                    "event=annual_filing_missing_accession ticker=%s forms=%s",
+                    ticker_upper,
+                    forms,
+                )
+                continue
+            try:
+                filing_date = self._require_date(
+                    getattr(filing_obj, "filing_date", None),
+                    "filing_date",
+                )
+                report_period_end = self._coerce_date(getattr(filing_obj, "period_of_report", None))
+                accepted_at = (
+                    self._coerce_datetime(getattr(filing_obj, "accepted_at", None))
+                    or self._coerce_datetime(getattr(filing_obj, "accepted", None))
+                    or self._coerce_datetime(getattr(filing_obj, "acceptance_datetime", None))
+                )
+                filing_ref = FilingRef(
+                    ticker=ticker_upper,
+                    cik=self._normalize_cik(
+                        getattr(filing_obj, "cik", None),
+                        ticker=ticker_upper,
+                        accession_number=accession_number,
+                    ),
+                    accession_number=accession_number,
+                    form_type=str(getattr(filing_obj, "form", forms[0])),
+                    filing_date=filing_date,
+                    report_period_end=report_period_end,
+                    accepted_at=accepted_at,
+                )
+            except RuntimeError as exc:
+                last_error = exc
+                logger.info(
+                    "event=annual_filing_metadata_invalid ticker=%s forms=%s error=%s",
+                    ticker_upper,
+                    forms,
+                    exc,
+                )
+                continue
+
+            self._filing_cache[accession_number] = filing_obj
+            return filing_ref
+
+        if last_error is not None:
+            raise last_error
+        raise RuntimeError(
+            "No annual filing with accession number found for ticker="
+            f"{ticker_upper} across forms 10-K/20-F/40-F."
         )
-        filing_obj = self._call_sec("get_latest_10k:latest", lambda: filings.latest(1))
-        accession_number = self._get_accession_number(filing_obj)
-        filing_date = self._require_date(getattr(filing_obj, "filing_date", None), "filing_date")
-        report_period_end = self._coerce_date(getattr(filing_obj, "period_of_report", None))
-        accepted_at = (
-            self._coerce_datetime(getattr(filing_obj, "accepted_at", None))
-            or self._coerce_datetime(getattr(filing_obj, "accepted", None))
-            or self._coerce_datetime(getattr(filing_obj, "acceptance_datetime", None))
-        )
-        filing_ref = FilingRef(
-            ticker=ticker.upper(),
-            cik=self._normalize_cik(
-                getattr(filing_obj, "cik", None),
-                ticker=ticker.upper(),
-                accession_number=accession_number,
-            ),
-            accession_number=accession_number,
-            form_type=str(getattr(filing_obj, "form", "10-K")),
-            filing_date=filing_date,
-            report_period_end=report_period_end,
-            accepted_at=accepted_at,
-        )
-        self._filing_cache[accession_number] = filing_obj
-        return filing_ref
+
+    def get_latest_10k(self, ticker: str) -> FilingRef:
+        """Backward-compatible alias for annual filing lookup.
+
+        Deprecated: prefer `get_latest_annual_filing`.
+        """
+
+        if not SecClient._legacy_10k_warning_emitted:
+            logger.info(
+                "event=deprecated_api_call old_method=get_latest_10k "
+                "new_method=get_latest_annual_filing"
+            )
+            SecClient._legacy_10k_warning_emitted = True
+        return self.get_latest_annual_filing(ticker)
 
     def download_filing_xbrl(self, filing: FilingRef) -> dict[str, object]:
         """Download XBRL facts for a filing and return normalized raw payload."""
@@ -198,15 +249,20 @@ class SecClient:
         return cik.zfill(10)
 
     @staticmethod
-    def _get_accession_number(filing_obj: Any) -> str:
+    def _optional_accession_number(filing_obj: Any) -> str | None:
         accession = getattr(filing_obj, "accession_number", None) or getattr(
             filing_obj, "accession_no", None
         )
         if accession is None:
-            raise RuntimeError("SEC filing object missing accession number.")
+            return None
         accession_text = str(accession).strip()
-        if not accession_text:
-            raise RuntimeError("SEC filing accession number is empty.")
+        return accession_text or None
+
+    @staticmethod
+    def _get_accession_number(filing_obj: Any) -> str:
+        accession_text = SecClient._optional_accession_number(filing_obj)
+        if accession_text is None:
+            raise RuntimeError("SEC filing object missing accession number.")
         return accession_text
 
     @staticmethod

@@ -35,7 +35,7 @@ class _ReplayCollector:
         self.fetch_calls = 0
         self.download_calls = 0
 
-    def get_latest_10k(self, ticker: str) -> FilingRef:
+    def get_latest_annual_filing(self, ticker: str) -> FilingRef:
         self.fetch_calls += 1
         assert ticker == self._filing.ticker
         return self._filing

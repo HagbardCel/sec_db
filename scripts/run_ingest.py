@@ -103,7 +103,7 @@ def _capture_live_payload(ticker: str) -> tuple[dict[str, object], Path]:
     client = SecClient(settings=settings)
     raw_store = RawArtifactStore(settings=settings)
 
-    filing = client.get_latest_10k(ticker=ticker)
+    filing = client.get_latest_annual_filing(ticker=ticker)
     payload = client.download_filing_xbrl(filing=filing)
     source_path = raw_store.save_filing_payload(filing=filing, payload=payload)
     return payload, source_path

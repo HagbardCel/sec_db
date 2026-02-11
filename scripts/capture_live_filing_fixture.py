@@ -25,7 +25,7 @@ def capture_live_filing(
     capture_dir: Path | None = None,
     settings: Settings | None = None,
 ) -> tuple[FilingRef, dict[str, object], Path]:
-    """Capture latest 10-K payload for ticker into local sample-data storage."""
+    """Capture latest annual filing payload for ticker into local sample-data storage."""
 
     resolved_settings = settings or get_settings()
     client = SecClient(settings=resolved_settings)
@@ -34,7 +34,7 @@ def capture_live_filing(
         settings=resolved_settings,
     )
 
-    filing = client.get_latest_10k(ticker=ticker)
+    filing = client.get_latest_annual_filing(ticker=ticker)
     payload = client.download_filing_xbrl(filing=filing)
     payload_path = store.save_filing_payload(filing=filing, payload=payload)
 

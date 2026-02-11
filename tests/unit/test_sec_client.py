@@ -68,18 +68,28 @@ class _FakeCompany:
     def get_filings(self, **kwargs: object) -> _FakeFilings:
         self.calls.append(("get_filings", kwargs))
         self._edgar.get_filings_calls += 1
+        self._edgar.get_filings_kwargs_history.append(kwargs)
         if self._edgar.get_filings_failures_remaining > 0:
             self._edgar.get_filings_failures_remaining -= 1
             raise RuntimeError("transient get_filings failure")
-        return _FakeFilings(self._filing, self._edgar)
+        form_key = tuple(kwargs.get("form", []))
+        filing = self._edgar.form_to_filing.get(form_key, self._filing)
+        return _FakeFilings(filing, self._edgar)
 
 
 class _FakeEdgar:
-    def __init__(self, filing: _FakeFiling) -> None:
+    def __init__(
+        self,
+        filing: _FakeFiling,
+        *,
+        form_to_filing: dict[tuple[object, ...], _FakeFiling] | None = None,
+    ) -> None:
         self.identity: str | None = None
         self._filing = filing
+        self.form_to_filing = form_to_filing or {}
         self.company_calls: list[str] = []
         self.get_filings_calls = 0
+        self.get_filings_kwargs_history: list[object] = []
         self.latest_calls = 0
         self.get_filings_failures_remaining = 0
         self.latest_failures_remaining = 0
@@ -139,8 +149,46 @@ def test_get_latest_10k_fails_when_cik_missing(tmp_path: Path) -> None:
         client.get_latest_10k("AAPL")
 
 
-def test_get_latest_10k_returns_filing_reference(tmp_path: Path) -> None:
-    """Client should normalize latest filing metadata into FilingRef."""
+def test_get_latest_10k_falls_back_to_20f_when_10k_missing_accession(tmp_path: Path) -> None:
+    """Client should use 20-F when 10-K lookup yields no accession metadata."""
+
+    missing_10k = _FakeFiling(
+        accession_no="",
+        cik=901832,
+        form="10-K",
+        filing_date="2024-12-31",
+        period_of_report="2024-12-31",
+    )
+    valid_20f = _FakeFiling(
+        accession_no="0000901832-25-000010",
+        cik=901832,
+        form="20-F",
+        filing_date="2025-02-20",
+        period_of_report="2024-12-31",
+    )
+    fake_edgar = _FakeEdgar(
+        missing_10k,
+        form_to_filing={
+            ("10-K",): missing_10k,
+            ("20-F",): valid_20f,
+        },
+    )
+    settings = _build_settings(tmp_path=tmp_path, identity="Unit Test unit@test.local")
+
+    client = SecClient(settings=settings, edgar_module=fake_edgar, retry_attempts=1)
+    filing_ref = client.get_latest_10k("AZN")
+
+    assert filing_ref.ticker == "AZN"
+    assert filing_ref.form_type == "20-F"
+    assert filing_ref.accession_number == "0000901832-25-000010"
+    assert fake_edgar.get_filings_kwargs_history[:2] == [
+        {"form": ["10-K"], "amendments": False},
+        {"form": ["20-F"], "amendments": False},
+    ]
+
+
+def test_get_latest_annual_filing_returns_filing_reference(tmp_path: Path) -> None:
+    """Client should normalize latest annual filing metadata into FilingRef."""
 
     fake_filing = _FakeFiling(
         accession_no="0000320193-24-000123",
@@ -153,7 +201,7 @@ def test_get_latest_10k_returns_filing_reference(tmp_path: Path) -> None:
     settings = _build_settings(tmp_path=tmp_path, identity="Unit Test unit@test.local")
 
     client = SecClient(settings=settings, edgar_module=fake_edgar)
-    filing_ref = client.get_latest_10k("aapl")
+    filing_ref = client.get_latest_annual_filing("aapl")
 
     assert fake_edgar.identity == "Unit Test unit@test.local"
     assert fake_edgar.company_calls == ["aapl"]

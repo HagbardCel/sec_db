@@ -21,8 +21,8 @@ logger = logging.getLogger(__name__)
 class FilingCollector(Protocol):
     """Interface for filing retrieval and raw facts download."""
 
-    def get_latest_10k(self, ticker: str) -> FilingRef:
-        """Return latest 10-K filing metadata for a ticker."""
+    def get_latest_annual_filing(self, ticker: str) -> FilingRef:
+        """Return latest annual filing metadata for a ticker."""
 
     def download_filing_xbrl(self, filing: FilingRef) -> dict[str, object]:
         """Return raw XBRL facts payload for a filing."""
@@ -46,7 +46,7 @@ def run_aapl_tracer(
     collector = sec_client or SecClient(settings=settings)
     store = raw_store or RawArtifactStore(settings=settings)
 
-    filing = collector.get_latest_10k(ticker=ticker)
+    filing = collector.get_latest_annual_filing(ticker=ticker)
     logger.info(
         "Selected filing ticker=%s cik=%s accession=%s filing_date=%s form=%s",
         filing.ticker,
