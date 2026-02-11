@@ -31,6 +31,8 @@ data/raw/
 data/samples/
 data/pgdata/
 data/*.db
+data/logs/
+data/reports/
 
 # Streamlit local secrets
 .streamlit/secrets.toml

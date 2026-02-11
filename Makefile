@@ -1,4 +1,4 @@
-.PHONY: help sync format lint typecheck test check db-up db-down db-logs db-reset db-wait db-init db-upgrade db-downgrade db-revision capture-fixture ingest-fixture ingest-live
+.PHONY: help sync format lint typecheck test check db-up db-down db-logs db-reset db-wait db-init db-upgrade db-downgrade db-revision capture-fixture ingest-fixture ingest-live ingest-batch ingest-batch-live-smoke phase3-acceptance-live
 
 LINT_PATHS=src tests scripts
 DB_SERVICE=db
@@ -24,6 +24,9 @@ help:
 	@echo "  make capture-fixture - Capture latest AAPL filing and refresh offline fixture+manifest"
 	@echo "  make ingest-fixture - Run Phase 2 fixture-based ingest and query summary"
 	@echo "  make ingest-live - Run Phase 2 live SEC ingest and query summary"
+	@echo "  make ingest-batch - Run Phase 3 sequential batch ingest with fallback provider"
+	@echo "  make ingest-batch-live-smoke - Run optional Phase 3 live batch ingest smoke (limit=3)"
+	@echo "  make phase3-acceptance-live - Run live Phase 3 acceptance evidence batch (50-100 tickers)"
 	@echo "  make check      - Run format, lint, typecheck, and test"
 
 sync:
@@ -82,3 +85,12 @@ ingest-fixture:
 
 ingest-live:
 	uv run python scripts/run_ingest.py --mode live --ticker AAPL
+
+ingest-batch:
+	uv run python scripts/run_batch_ingest.py --provider fallback
+
+ingest-batch-live-smoke:
+	SEC_SCRAPER_RUN_LIVE_SEC=1 uv run python scripts/run_batch_ingest.py --provider fallback --limit 3
+
+phase3-acceptance-live:
+	SEC_SCRAPER_RUN_LIVE_SEC=1 uv run python scripts/run_phase3_acceptance_live.py --provider sec --limit 50
