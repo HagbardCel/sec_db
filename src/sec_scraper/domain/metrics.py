@@ -3,6 +3,7 @@
 from typing import Literal
 
 MetricName = Literal["revenue", "net_income"]
+TARGET_METRICS: tuple[MetricName, ...] = ("revenue", "net_income")
 
 CANONICAL_METRIC_ALIASES: dict[MetricName, tuple[str, ...]] = {
     "revenue": (

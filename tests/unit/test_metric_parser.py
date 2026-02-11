@@ -9,6 +9,8 @@ import pytest
 
 from sec_scraper.parsers.metric_parser import (
     parse_canonical_metrics,
+    summarize_metric_candidates,
+    summarize_metric_presence,
     validate_metrics_against_payload,
 )
 
@@ -119,3 +121,43 @@ def test_validate_metrics_against_payload_raises_for_mismatch() -> None:
 
     with pytest.raises(ValueError, match="Parsed metric does not match source facts"):
         validate_metrics_against_payload([mismatched_metric], payload)
+
+
+def test_summarize_metric_presence_marks_parsed_metrics() -> None:
+    """Coverage helper should mark each canonical metric present/absent."""
+
+    payload = {
+        "facts": [
+            {
+                "concept": "us-gaap:Revenues",
+                "numeric_value": "1000",
+                "unit": "USD",
+                "period_end": "2024-12-31",
+                "context_id": "ctx_revenue",
+            }
+        ]
+    }
+
+    parsed = parse_canonical_metrics(payload)
+    presence = summarize_metric_presence(parsed)
+
+    assert presence["revenue"] is True
+    assert presence["net_income"] is False
+
+
+def test_summarize_metric_candidates_counts_alias_hits() -> None:
+    """Candidate helper should count alias hits before final metric selection."""
+
+    payload = {
+        "facts": [
+            {"concept": "us-gaap:Revenue", "period_end": "2024-12-31", "unit": "USD"},
+            {"concept": "us-gaap:Revenues", "period_end": "2024-12-31", "unit": "USD"},
+            {"concept": "us-gaap:NetIncomeLoss", "period_end": "2024-12-31", "unit": "USD"},
+            {"concept": "us-gaap:Assets", "period_end": "2024-12-31", "unit": "USD"},
+        ]
+    }
+
+    counts = summarize_metric_candidates(payload)
+
+    assert counts["revenue"] == 2
+    assert counts["net_income"] == 1

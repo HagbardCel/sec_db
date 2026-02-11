@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -12,6 +12,7 @@ from sec_scraper.domain.filings import MetricFact
 from sec_scraper.domain.metrics import (
     CANONICAL_METRIC_ALIASES,
     PREFERRED_METRIC_TAG,
+    TARGET_METRICS,
     MetricName,
 )
 
@@ -124,6 +125,31 @@ def validate_metrics_against_payload(metrics: list[MetricFact], payload: dict[st
                 f"metric={metric.metric}, source_tag={metric.source_tag}, "
                 f"period_end={metric.period_end.isoformat()}, value={metric.value}"
             )
+
+
+def summarize_metric_presence(metrics: Sequence[MetricFact]) -> dict[MetricName, bool]:
+    """Return whether each canonical metric is present in parsed filing output."""
+
+    presence: dict[MetricName, bool] = {metric: False for metric in TARGET_METRICS}
+    for metric in metrics:
+        presence[metric.metric] = True
+    return presence
+
+
+def summarize_metric_candidates(payload: dict[str, object]) -> dict[MetricName, int]:
+    """Return alias-hit counts for each canonical metric in raw payload rows."""
+
+    rows = _get_fact_rows(payload)
+    counts: dict[MetricName, int] = {metric: 0 for metric in TARGET_METRICS}
+    for row in rows:
+        concept_tag = _extract_concept_tag(row.get("concept"))
+        if concept_tag is None:
+            continue
+        metric_name = _match_metric(concept_tag)
+        if metric_name is None:
+            continue
+        counts[metric_name] += 1
+    return counts
 
 
 def _get_fact_rows(payload: dict[str, object]) -> list[Mapping[str, object]]:
